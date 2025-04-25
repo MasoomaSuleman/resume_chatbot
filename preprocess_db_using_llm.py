@@ -21,7 +21,7 @@ Extract the following sections from this resume:
 3. Skills: All the skills that are mentioned in the resume.
 4. Education: The education or degrees the person has obtained.
 
-Return the output in this JSON format:
+Return the output only in this JSON format:
 {{
   "Name": "...",
   "Experience": "...",
@@ -40,12 +40,19 @@ Resume:
 df = pd.read_csv("cleaned_resume.csv")
 extracted_sections = []
 
-# for resume in df["Resume"][0]:
-prompt = EXTRACTION_PROMPT.format(resume_text=df["Resume"][0])  # Gemini has token limits, so truncate if needed
-print(prompt)
+for index, row in df.iterrows():
 
-response = llm.generate_content(prompt)
-# Remove the markdown code block markers
-cleaned_string = response.text.replace("```json", "").replace("```", "").strip()
-json_response = json.loads(cleaned_string)
-print(json_response['Name'])
+  prompt = EXTRACTION_PROMPT.format(resume_text=row['Resume'])  # Gemini has token limits, so truncate if needed
+  print(prompt)
+
+  response = llm.generate_content(prompt)
+  # Remove the markdown code block markers
+  print(response.text)
+  cleaned_string = response.text.replace("```json", "").replace("```", "").strip()
+  json_response = json.loads(cleaned_string, strict=False)
+  json_response['Categoey'] = row['Category']
+  extracted_sections.append(json_response)
+
+print(extracted_sections)
+df_extracted = pd.DataFrame(extracted_sections)
+df_extracted.to_csv("extracted_resume.csv")

@@ -2,6 +2,15 @@ import streamlit as st
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 import google.generativeai as genai
+import logging
+import sys
+import torch
+
+# Workaround for Streamlit's issue with torch.classes
+sys.modules['torch.classes'].__path__ = []
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
 
 
 GOOGLE_API_KEY = "AIzaSyDn1fk7-dbl1a9SzJPZYTGcM8ws8myDbvM"
@@ -29,6 +38,7 @@ if "chat_history" not in st.session_state:
 
 def generate_gemini_response(query):
     context = get_relevant_context(query)
+    logger.info(context)
     
     history = "\n".join([f"User: {q}\nBot: {a}" for q, a in st.session_state.chat_history])
     

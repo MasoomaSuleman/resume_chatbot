@@ -12,31 +12,43 @@ genai.configure(api_key=GEMINI_API_KEY)
 
 
 embedder = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+df = pd.read_csv("extracted_resume_50_formatted.csv")
+from transformers import AutoTokenizer
 
-def preprocess():
+# Load tokenizer for all-MiniLM-L6-v2
+tokenizer = AutoTokenizer.from_pretrained("sentence-transformers/all-MiniLM-L6-v2")
 
-    CSV_PATH = "resume_dataset.csv"  # Path to the CSV file with resume metadata (this is the one with 1219 resumes; and yes, we work with this one!)
+# Your input string
+text = df['Experience'][0]
 
-    # Load CSV data for metadata
-    try:
-        resume_df = pd.read_csv(CSV_PATH)
-        print(f"Loaded metadata for {len(resume_df)} resumes")
-    except Exception as e:
-        print(f"Warning: Could not load CSV file. Will proceed without metadata: {e}")
-        resume_df = None
+# Tokenize and get number of tokens
+tokens = tokenizer.tokenize(text)
+print(f"Tokens: {tokens}")
+print(f"Number of tokens: {len(tokens)}")
+# def preprocess():
+
+#     CSV_PATH = "resume_dataset.csv"  # Path to the CSV file with resume metadata (this is the one with 1219 resumes; and yes, we work with this one!)
+
+#     # Load CSV data for metadata
+#     try:
+#         resume_df = pd.read_csv(CSV_PATH)
+#         print(f"Loaded metadata for {len(resume_df)} resumes")
+#     except Exception as e:
+#         print(f"Warning: Could not load CSV file. Will proceed without metadata: {e}")
+#         resume_df = None
 
 
-    def corrector(text):
-        escaped_str = text[2:-1]
-        decoded_str, _ = codecs.escape_decode(escaped_str.encode('latin-1'))
-        return decoded_str.decode('utf-8')
+#     def corrector(text):
+#         escaped_str = text[2:-1]
+#         decoded_str, _ = codecs.escape_decode(escaped_str.encode('latin-1'))
+#         return decoded_str.decode('utf-8')
 
 
-    resume_df["Resume"] = [corrector(text) for text in resume_df["Resume"].values]
+#     resume_df["Resume"] = [corrector(text) for text in resume_df["Resume"].values]
 
-    resume_df.to_csv("cleaned_resume.csv")
+#     resume_df.to_csv("cleaned_resume.csv")
 
-preprocess()
+# preprocess()
 
 # def create_vectorstore():
 #     resume_df = preprocess()
