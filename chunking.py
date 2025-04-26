@@ -1,3 +1,4 @@
+import re
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 import pandas as pd
 from sentence_transformers import SentenceTransformer
@@ -70,6 +71,8 @@ text_splitter = RecursiveCharacterTextSplitter(
     keep_separator=True       # Keep separators in chunks for readability
 )
 
+def clean_string(s):
+    return re.sub(r'[^A-Za-z0-9_ ]', '', s)
 # Process each CV
 all_documents = []
 
@@ -88,19 +91,24 @@ for index, row in df.iterrows():
 
             # Create Documents for each sub-chunk
             for i, chunk in enumerate(sub_chunks):
+                chunk_id= f"{cv_id}_{section_heading}_{i}"
+                cleaned_chunk_id = clean_string(chunk_id)
                 doc = Document(
                     page_content=chunk.page_content,
                     metadata={
                         'cv_id': cv_id,
                         'cv_applicant_name': cv_applicant_name,
-                        'section_heading': f"{section_heading} (Part {i+1})",  # Label sub-chunks
+                        'section_heading': section_heading,  # Label sub-chunks
                         'category': row['Category'],
-                        'chunk_id': f"{cv_id}_{section_heading}_{i}"  # Unique ID for tracking
+                        'chunk_id': cleaned_chunk_id,  # Unique ID for tracking
+                        'section_part_number': i+1
                     }
                 )
                 all_documents.append(doc)
         else:
             # No splitting needed
+            chunk_id= f"{cv_id}_{section_heading}_0"
+            cleaned_chunk_id = clean_string(chunk_id)
             doc = Document(
                 page_content=section_text,
                 metadata={
@@ -108,7 +116,8 @@ for index, row in df.iterrows():
                     'cv_applicant_name': cv_applicant_name,
                     'section_heading': section_heading,
                     'category': row['Category'],
-                    'chunk_id': f"{cv_id}_{section_heading}_0"
+                    'chunk_id': cleaned_chunk_id,
+                    'section_part_number': 1
                 }
             )
             all_documents.append(doc)
@@ -117,5 +126,5 @@ print(all_documents)
 vectorstore = Chroma.from_documents(
             documents=all_documents,
             embedding=embedder,
-            persist_directory="./chroma_resume_db"
+            persist_directory="./chroma_resume_db_v4"
         )

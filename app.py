@@ -27,7 +27,7 @@ gemini = genai.GenerativeModel("gemini-1.5-flash")
 
 def load_vectorstore():
     embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-    vectorstore = Chroma(persist_directory="./chroma_resume_db", embedding_function=embeddings)
+    vectorstore = Chroma(persist_directory="./chroma_resume_db_v4", embedding_function=embeddings)
     return vectorstore
 
 
@@ -63,7 +63,6 @@ def extract_phrase_chunkid_map(text):
 
 def get_section_content(chunk_id, docs):
 
-   # Step 1: Find the metadata for the given chunk_id
     chunk = next((chunk for chunk in docs if chunk.metadata['chunk_id'] == chunk_id), None)
 
     if not chunk:
@@ -73,39 +72,35 @@ def get_section_content(chunk_id, docs):
     section_heading = chunk.metadata['section_heading']
     chunk_content = chunk.page_content
 
-    # # Step 2: Load the Chroma VectorStore and get all stored data
-    # vectorstore = load_vectorstore()
-    # collection = vectorstore._collection  # Access Chroma collection
-    # all_docs = collection.get()
+    vectorstore = load_vectorstore()
+    collection = vectorstore._collection
+    all_docs = collection.get()
+    section_chunks = [
+        {'content': doc, 'metadata': meta}
+        for doc, meta in zip(all_docs['documents'], all_docs['metadatas'])
+        if meta['cv_id'] == cv_id and meta['section_heading'] == section_heading
+    ]
 
-    # # Step 3: Gather all chunks from the same cv_id and section_heading
-    # section_chunks = [
-    #     {'content': doc, 'metadata': meta}
-    #     for doc, meta in zip(all_docs['documents'], all_docs['metadatas'])
-    #     if meta['cv_id'] == cv_id and meta['section_heading'] == section_heading
-    # ]
+    for section in section_chunks:
+        print(section)
 
-    # # Step 4: Sort chunks based on numeric part of chunk_id
-    # section_chunks_sorted = sorted(
-    #     section_chunks,
-    #     key=lambda c: int(c['metadata']['chunk_id'].rsplit('_', 1)[-1])
-    # )
+    section_chunks_sorted = sorted(
+        section_chunks,
+        key=lambda c: c['metadata']['section_part_number']
+    )
 
-    # # Step 5: Combine the content of all relevant chunks
-    # full_section_text = " ".join(chunk['content'] for chunk in section_chunks_sorted)
+    full_section_text = " ".join(chunk['content'] for chunk in section_chunks_sorted)
 
-    # return full_section_text
-    return chunk_content
+    return full_section_text
 
 def attribution_analysis(phrase_chunk_dict,docs):
-
     for phrase, chunk_ids in phrase_chunk_dict.items():
-        print(docs)
+        print(phrase)
         for chunk_id in chunk_ids:
             full_text = get_section_content(chunk_id,docs)
-            print(chunk_id)
             print(full_text)
-
+            
+            
 
 if "chat_history" not in st.session_state:
     st.session_state.chat_history = []
@@ -125,9 +120,9 @@ def generate_gemini_response(query):
 
     For every fact or phrase in your answer, explicitly include:
     - The **application name** mentioned in the chunk (e.g., “ABC”, “XYZ”) as part of the answer.
-    - The corresponding **chunk ID** (e.g., [Chunk ID: 101_Experience_0] or [Chunk ID: 101_Experience:_0]) after the phrase or sentence it came from. Do not tweak the Chunk ID in answer.
+    - The corresponding **chunk ID** (e.g., [Chunk ID: 101_Experience_0] or [Chunk ID: 101_Experience:_0]) the answer came from. 
     - If the answer uses more than one chunk then separate each Chunk ID using comma (e.g. [Chunk ID: 101_Experience_0, 106_Experience:_5])
-    
+    Important: Do not modify the Chunk ID values in any way.
     If multiple facts come from different chunks, cite each with their own chunk ID.
 
     Do not fabricate any information. If the context does not include a relevant answer, say:  
