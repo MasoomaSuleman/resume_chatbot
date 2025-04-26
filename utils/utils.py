@@ -6,6 +6,9 @@ import re
 import torch
 from dotenv import load_dotenv
 import os
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+import numpy as np
 
 load_dotenv()
 
@@ -183,3 +186,26 @@ def generate_gemini_response(query):
     cleaned_answer = clean_llm_response(answer)
 
     return cleaned_answer, answer, docs
+
+def compute_cosine_similarity(phrase, chunk_content):
+    # Create the TF-IDF matrix
+    vectorizer = TfidfVectorizer()
+    tfidf_matrix = vectorizer.fit_transform([phrase, chunk_content])
+    
+    # Compute cosine similarity
+    cos_sim = cosine_similarity(tfidf_matrix[0:1], tfidf_matrix[1:2])[0][0]
+    
+    return cos_sim
+
+def get_top_keywords(text, top_n=5):
+    vectorizer = TfidfVectorizer()
+    tfidf_matrix = vectorizer.fit_transform([text])
+    
+    feature_names = np.array(vectorizer.get_feature_names_out())
+    tfidf_scores = tfidf_matrix.toarray()[0]
+    
+    # Get indices of top scores
+    top_indices = tfidf_scores.argsort()[::-1][:top_n]
+    
+    top_keywords = feature_names[top_indices]
+    return top_keywords.tolist()

@@ -2,7 +2,7 @@ import re
 import streamlit as st
 import logging
 from utils.common_questions import common_questions
-from utils.utils import generate_gemini_response, extract_phrase_chunkid_map, attribution_analysis
+from utils.utils import *
 
 # Setup
 logging.basicConfig(level=logging.INFO)
@@ -13,10 +13,9 @@ st.title("💼 Resume Chatbot")
 
 
 def highlight_chunk_in_text(full_text, chunk_content):
-    # Escape any special regex characters in chunk content
+   
     escaped_chunk = re.escape(chunk_content)
     
-    # Replace the first occurrence with highlighted HTML
     highlighted_text = re.sub(
         escaped_chunk, 
         f"<span style='background-color: #ffff00'>{chunk_content}</span>", 
@@ -116,8 +115,16 @@ if st.session_state.show_attribution:
             for phrase, contexts in attribution_analysis_dict.items():
                 with st.expander(f"📄 {phrase}"):
                     for chunk in contexts:
-                        full_text_highlighted = highlight_chunk_in_text(
-                        chunk["full_section_text"], chunk["chunk_content"]
-                    )
-                    st.markdown(full_text_highlighted, unsafe_allow_html=True)
-                    st.markdown("---")
+                        similarity = compute_cosine_similarity(phrase, chunk["chunk_content"])
+                        phrase_keywords = get_top_keywords(phrase)
+                        chunk_keywords = get_top_keywords(chunk["chunk_content"])
+
+                        st.markdown(f"***Cosine Similarity***: {similarity}")
+                        st.markdown(f"***Phrase Keywords***: {phrase_keywords}")
+                        st.markdown(f"***Chunk Keywords***: {chunk_keywords}")
+
+                        full_text_highlighted = highlight_chunk_in_text(chunk["full_section_text"], chunk["chunk_content"])
+                        st.markdown(full_text_highlighted, unsafe_allow_html=True)
+                        st.markdown("---")
+
+                    
