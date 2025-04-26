@@ -1,0 +1,6 @@
+common_questions = [
+    "Summarize john doe's professional background?",
+    "Give the list of candidates best suited for aviation role?",
+    "Rank the candidates looking for HR assisstant position according to their experience?",
+    "Give the candidates looking for software developer role and rank them according to their skill set?"
+]
