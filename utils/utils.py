@@ -4,8 +4,14 @@ from langchain_chroma import Chroma
 import google.generativeai as genai
 import re
 import torch
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 sys.modules['torch.classes'].__path__ = []
-GOOGLE_API_KEY = "AIzaSyDn1fk7-dbl1a9SzJPZYTGcM8ws8myDbvM"
+
 genai.configure(api_key=GOOGLE_API_KEY)
 gemini = genai.GenerativeModel("gemini-1.5-flash")
 
