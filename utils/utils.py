@@ -188,14 +188,19 @@ def generate_gemini_response(query):
     return cleaned_answer, answer, docs
 
 def compute_cosine_similarity(phrase, chunk_content):
-    # Create the TF-IDF matrix
-    vectorizer = TfidfVectorizer()
-    tfidf_matrix = vectorizer.fit_transform([phrase, chunk_content])
-    
+    embedder = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+    phrase_embedding = embedder.embed_query(phrase)
+    chunk_embedding = embedder.embed_query(chunk_content)
+
     # Compute cosine similarity
-    cos_sim = cosine_similarity(tfidf_matrix[0:1], tfidf_matrix[1:2])[0][0]
+    phrase_embedding /= np.linalg.norm(phrase_embedding)
+    chunk_embedding /= np.linalg.norm(chunk_embedding)
+
+    similarity_score = np.dot(phrase_embedding, chunk_embedding)
+
+
     
-    return cos_sim
+    return similarity_score
 
 def get_top_keywords(text, top_n=5):
     vectorizer = TfidfVectorizer()
