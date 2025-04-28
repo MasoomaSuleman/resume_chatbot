@@ -2,46 +2,47 @@ import os
 import numpy as np
 from trulens.core import Feedback
 from trulens.core import Select
-from trulens.providers.litellm import LiteLLM
-
+from trulens.providers.openai import OpenAI as OpenAIProvider
 from dotenv import load_dotenv
 
 load_dotenv()
-# GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
-# os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = r'C:\Users\masoo\AppData\Roaming\gcloud\application_default_credentials.json'
-provider = LiteLLM(model_engine='gemini-1.5-flash')
-# provider = OpenAIProvider(model_engine="gpt-4o-mini")
 
-# Define a groundedness feedback function
+# Initialize OpenAI provider
+provider = OpenAIProvider(model_engine="gpt-4o-mini")
+
+# Define Groundedness Feedback
 f_groundedness = (
     Feedback(
         provider.groundedness_measure_with_cot_reasons, name="Groundedness"
     )
-    # .on(Select.RecordCalls.retrieve.rets.collect())
     .on_input()
     .on_output()
     .aggregate(lambda x: np.mean(x))
 )
-# # Question/answer relevance between overall question and answer.
-# f_answer_relevance = (
-#     Feedback(provider.relevance_with_cot_reasons, name="Answer Relevance")
-#     .on_input()
-#     .on(Select.RecordCalls.retrieve.rets[:])
-#     # .on_output()
-#     .aggregate(np.mean)
-# )
 
-# # Context relevance between question and each context chunk.
-# f_context_relevance = (
-#     Feedback(
-#         provider.context_relevance, name="Context Relevance"
-#     )
-#     .on_input_output()
-# )
+# Define Answer Relevance Feedback
+f_answer_relevance = (
+    Feedback(
+        provider.relevance_with_cot_reasons, name="Answer Relevance"
+    )
+    .on_input()
+    .on_output()
+    .aggregate(lambda x: np.mean(x))
+)
 
-feedbacks = [f_groundedness] #, f_answer_relevance, f_context_relevance]
+# Define Context Relevance Feedback
+f_context_relevance = (
+    Feedback(
+        provider.context_relevance, name="Context Relevance"
+    )
+    .on_input_output()
+    .aggregate(lambda x: np.mean(x))
+)
 
-# note: feedback function used for guardrail must only return a score, not also reasons
+# Collect all feedback functions
+feedbacks = [f_groundedness, f_answer_relevance, f_context_relevance]
+
+# If you want a guardrail function separately:
 # f_guardrail = Feedback(
-#     provider.context_relevance, name="Context Relevance"
-# )
+#     provider.context_relevance, name="Context Guardrail"
+# ).on_input_output().aggregate(lambda x: np.mean(x))
