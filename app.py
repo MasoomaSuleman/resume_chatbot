@@ -1,12 +1,23 @@
 import re
+import sys
 import streamlit as st
 import logging
+from utils.attribution_analysis import *
 from utils.common_questions import common_questions
-from utils.utils import *
+from utils.RAG import *
+import torch
+
+import trulens.dashboard.streamlit as trulens_st
+from trulens.core import TruSession
+from utils.RAG import *
+
 
 # Setup
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+sys.modules['torch.classes'].__path__ = []
+
+session = TruSession()
 
 st.set_page_config(page_title="Resume Chatbot CIBC#1", layout="wide")
 st.title("💼 Resume Chatbot")
@@ -79,7 +90,13 @@ if not st.session_state.show_attribution:
             st.markdown(user_input)
 
         with st.spinner("Thinking..."):
-            bot_response, raw_answer, docs_used = generate_gemini_response(user_input)
+            # bot_response, raw_answer, docs_used = generate_gemini_response(user_input)
+            with tru_rag as recording:
+                bot_response, raw_answer, docs_used = rag.query(user_input)
+
+            record = recording.get()
+            st.session_state.record = record
+
 
         with st.chat_message("assistant", avatar="🤖"):
             st.markdown(bot_response)
@@ -102,7 +119,6 @@ if st.session_state.chat_history:
     with col2:
         if st.button("🧩 Attribution Analysis for Latest Answer"):
             st.session_state.show_attribution = True
-    
 
 # Attribution Analysis View
 if st.session_state.show_attribution:
@@ -148,5 +164,10 @@ if st.session_state.show_attribution:
                         full_text_highlighted = highlight_chunk_in_fulltext(chunk["full_section_text"], chunk["chunk_content"])
                         st.markdown(full_text_highlighted, unsafe_allow_html=True)
                         st.markdown("---")
+
+            with st.expander("See the trace of this record 👀"):
+                trulens_st.trulens_trace(record=st.session_state.record)
+
+            trulens_st.trulens_feedback(record=st.session_state.record)
 
                     
