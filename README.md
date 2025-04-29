@@ -1,5 +1,8 @@
 # 💼 Resume Chatbot using Streamlit Interface - Attribution Analysis and TruLens making AI Interpretable
 
+## System Architecture
+
+![Architecture Diagram](./assets/resume_chatbot.png)
 
 ## Installation
 
