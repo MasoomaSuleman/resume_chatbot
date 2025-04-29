@@ -10,39 +10,35 @@ load_dotenv()
 # Initialize OpenAI provider
 provider = OpenAIProvider(model_engine="gpt-4o-mini")
 
-# Define Groundedness Feedback
 f_groundedness = (
     Feedback(
-        provider.groundedness_measure_with_cot_reasons, name="Groundedness"
+        provider.groundedness_measure_with_cot_reasons,
+        name="Groundedness"
     )
-    .on_input()
-    .on_output()
-    .aggregate(lambda x: np.mean(x))
+    .on(Select.RecordCalls.generate_completion.args.query)  
+    .on(Select.RecordCalls.generate_completion.rets[0])     
+    .on(Select.RecordCalls.retrieve.rets[0])                
+    .aggregate(np.mean)
 )
 
-# Define Answer Relevance Feedback
-f_answer_relevance = (
-    Feedback(
-        provider.relevance_with_cot_reasons, name="Answer Relevance"
-    )
-    .on_input()
-    .on_output()
-    .aggregate(lambda x: np.mean(x))
-)
-
-# Define Context Relevance Feedback
 f_context_relevance = (
     Feedback(
-        provider.context_relevance, name="Context Relevance"
+        provider.context_relevance_with_cot_reasons,
+        name="Context Relevance"
     )
-    .on_input_output()
-    .aggregate(lambda x: np.mean(x))
+    .on(Select.RecordCalls.retrieve.args.query)
+    .on(Select.RecordCalls.retrieve.rets[0])
+    .aggregate(np.mean)
 )
 
-# Collect all feedback functions
-feedbacks = [f_groundedness, f_answer_relevance, f_context_relevance]
+f_answer_relevance = (
+    Feedback(
+        provider.relevance_with_cot_reasons,
+        name="Answer Relevance"
+    )
+    .on_input()
+    .on_output()
+    .aggregate(np.mean)
+)
 
-# If you want a guardrail function separately:
-# f_guardrail = Feedback(
-#     provider.context_relevance, name="Context Guardrail"
-# ).on_input_output().aggregate(lambda x: np.mean(x))
+feedbacks = [f_groundedness, f_answer_relevance, f_context_relevance]

@@ -11,7 +11,6 @@ import trulens.dashboard.streamlit as trulens_st
 from trulens.core import TruSession
 from utils.RAG import *
 
-
 # Setup
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -19,37 +18,35 @@ sys.modules['torch.classes'].__path__ = []
 
 session = TruSession()
 
-st.set_page_config(page_title="Resume Chatbot CIBC#1", layout="wide")
-st.title("💼 Resume Chatbot")
+st.set_page_config(page_title="💼 Resume Chatbot", layout="wide")
+st.markdown("<h1 style='color:#4A90E2;'>💼 Resume Chatbot - CIBC</h1>", unsafe_allow_html=True)
+st.markdown("<hr style='border: 1px solid #e0e0e0;'>", unsafe_allow_html=True)
 
-
+# Highlight functions
 def highlight_chunk_in_fulltext(full_text, chunk_content):
-   
     escaped_chunk = re.escape(chunk_content)
-    
     highlighted_text = re.sub(
-        escaped_chunk, 
-        f"<span style='background-color: #ffff00'>{chunk_content}</span>", 
-        full_text, 
-        count=1, 
+        escaped_chunk,
+        f"<span style='background-color: #fff3cd; padding: 0.2em; border-radius: 5px;'>{chunk_content}</span>",
+        full_text,
+        count=1,
         flags=re.IGNORECASE
     )
     return highlighted_text
 
 def highlight_phrases_in_answer(text, phrases):
     sorted_phrases = sorted(phrases, key=len, reverse=True)
-
     for phrase in sorted_phrases:
         escaped_phrase = re.escape(phrase)
         text = re.sub(
             escaped_phrase,
-            f"<span style='background-color: #ccffcc'>{phrase}</span>",
+            f"<span style='background-color: #d4edda; padding: 0.2em; border-radius: 5px;'>{phrase}</span>",
             text,
-            flags=re.IGNORECASE 
+            flags=re.IGNORECASE
         )
     return text
 
-# Initialize session state
+# Session state init
 if "chat_history" not in st.session_state:
     st.session_state.chat_history = []
 
@@ -61,76 +58,67 @@ if "show_attribution" not in st.session_state:
 
 if "latest_interaction" not in st.session_state:
     st.session_state.latest_interaction = {"question": "", "answer": "", "raw_answer": "", "docs_used": None}
-
-# Display common questions
-with st.expander("💬 Common Questions You Can Ask"):
+# Sidebar for FAQs
+with st.sidebar:
+    st.markdown("### 💬 Try Asking:")
     for question in common_questions:
-        if st.button(question, key=f"preset_{question}"):
+        if st.button(f"💡 {question}", key=f"preset_{question}"):
             st.session_state.preset_question = question
 
+# Display chat history
 for q, a in st.session_state.chat_history:
     with st.chat_message("user", avatar="👤"):
-        st.markdown(q)
+        st.markdown(f"<div style='background-color:#f0f0f5; padding:10px; border-radius:10px'>{q}</div>", unsafe_allow_html=True)
     with st.chat_message("assistant", avatar="🤖"):
-        st.markdown(a)
-            
+        st.markdown(f"<div style='background-color:#e8f4fd; padding:10px; border-radius:10px'>{a}</div>", unsafe_allow_html=True)
 
-
+# Chat input
 if not st.session_state.show_attribution:
-    user_input = st.chat_input("Ask something about the resumes...", key="chat_input")
+    user_input = st.chat_input("Ask something about the resumes...")
 
-    
     if st.session_state.preset_question:
         user_input = st.session_state.preset_question
         st.session_state.preset_question = ""
 
     if user_input:
-        
         with st.chat_message("user", avatar="👤"):
-            st.markdown(user_input)
+            st.markdown(f"<div style='background-color:#f0f0f5; padding:10px; border-radius:10px'>{user_input}</div>", unsafe_allow_html=True)
 
-        with st.spinner("Thinking..."):
-            # bot_response, raw_answer, docs_used = generate_gemini_response(user_input)
+        with st.spinner("🤔 Thinking..."):
             with tru_rag as recording:
                 bot_response, raw_answer, docs_used = rag.query(user_input)
-
             record = recording.get()
             st.session_state.record = record
 
-
         with st.chat_message("assistant", avatar="🤖"):
-            st.markdown(bot_response)
+            st.markdown(f"<div style='background-color:#e8f4fd; padding:10px; border-radius:10px'>{bot_response}</div>", unsafe_allow_html=True)
 
-        # Save latest
         st.session_state.latest_interaction = {
             "question": user_input,
             "answer": bot_response,
             "raw_answer": raw_answer,
             "docs_used": docs_used,
         }
-
-       
         st.session_state.chat_history.append((user_input, bot_response))
 
-    
+# Button for attribution
 if st.session_state.chat_history:
-    col1, col2 = st.columns([3, 1])  
-
+    st.markdown("<hr>", unsafe_allow_html=True)
+    col1, col2 = st.columns([2, 1])
     with col2:
         if st.button("🧩 Attribution Analysis for Latest Answer"):
             st.session_state.show_attribution = True
 
-# Attribution Analysis View
+# Attribution view
 if st.session_state.show_attribution:
     st.markdown("---")
     col1, col2 = st.columns([1, 2])
 
     with col1:
-        with st.spinner("Generating Attibution..."):
+        st.markdown("### 🤖 Bot Answer")
+        st.markdown(f"**Question**: {st.session_state.latest_interaction['question']}")
+        with st.spinner("Highlighting answer..."):
             phrase_chunk_dict = extract_phrase_chunkid_map(st.session_state.latest_interaction["raw_answer"])
-        st.subheader("🤖 Bot Answer")
-        st.markdown(f"***{st.session_state.latest_interaction['question']}***")
-
         highlighted_answer = highlight_phrases_in_answer(
             st.session_state.latest_interaction["answer"],
             phrase_chunk_dict.keys()
@@ -138,14 +126,14 @@ if st.session_state.show_attribution:
         st.markdown(highlighted_answer, unsafe_allow_html=True)
 
     with col2:
-        st.subheader("🧩 Attribution Analysis")
-        cancel_col1, cancel_col2 = st.columns([10, 1]) 
+        st.markdown("### 🧩 Attribution Analysis")
+        cancel_col1, cancel_col2 = st.columns([10, 1])
         with cancel_col2:
             if st.button("❌", key="cancel_button"):
                 st.session_state.show_attribution = False
                 st.rerun()
 
-        with st.spinner("Generating Attribution..."):
+        with st.spinner("Analyzing context..."):
             attribution_analysis_dict = attribution_analysis(
                 phrase_chunk_dict, st.session_state.latest_interaction["docs_used"]
             )
@@ -157,17 +145,13 @@ if st.session_state.show_attribution:
                         phrase_keywords = get_top_keywords(phrase)
                         chunk_keywords = get_top_keywords(chunk["chunk_content"])
 
-                        st.markdown(f"***Similarity***: {similarity}")
-                        st.markdown(f"***Phrase Keywords***: {phrase_keywords}")
-                        st.markdown(f"***Chunk Keywords***: {chunk_keywords}")
-
+                        st.markdown(f"**🔗 Similarity**: `{similarity:.2f}`")
+                        st.markdown(f"**🗝️ Phrase Keywords**: `{phrase_keywords}`")
+                        st.markdown(f"**📌 Chunk Keywords**: `{chunk_keywords}`")
                         full_text_highlighted = highlight_chunk_in_fulltext(chunk["full_section_text"], chunk["chunk_content"])
                         st.markdown(full_text_highlighted, unsafe_allow_html=True)
                         st.markdown("---")
 
-            with st.expander("See the trace of this record 👀"):
-                trulens_st.trulens_trace(record=st.session_state.record)
-
-            trulens_st.trulens_feedback(record=st.session_state.record)
-
-                    
+            with st.expander("🔍 Trulens Evaluation:"):
+                print(st.session_state.record)
+                trulens_st.trulens_feedback(record=st.session_state.record)
