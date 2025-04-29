@@ -19,7 +19,7 @@ sys.modules['torch.classes'].__path__ = []
 session = TruSession()
 
 st.set_page_config(page_title="💼 Resume Chatbot", layout="wide")
-st.markdown("<h1 style='color:#4A90E2;'>💼 Resume Chatbot - CIBC</h1>", unsafe_allow_html=True)
+st.markdown("<h1 style='color:#4A90E2;'>💼 Resume Chatbot - #CIBC1 </h1>", unsafe_allow_html=True)
 st.markdown("<hr style='border: 1px solid #e0e0e0;'>", unsafe_allow_html=True)
 
 # Highlight functions
@@ -27,7 +27,7 @@ def highlight_chunk_in_fulltext(full_text, chunk_content):
     escaped_chunk = re.escape(chunk_content)
     highlighted_text = re.sub(
         escaped_chunk,
-        f"<span style='background-color: #fff3cd; padding: 0.2em; border-radius: 5px;'>{chunk_content}</span>",
+        f"<span style='background-color: #ffff00; padding: 0.2em; border-radius: 5px;'>{chunk_content}</span>",
         full_text,
         count=1,
         flags=re.IGNORECASE
@@ -106,7 +106,7 @@ if st.session_state.chat_history:
     st.markdown("<hr>", unsafe_allow_html=True)
     col1, col2 = st.columns([2, 1])
     with col2:
-        if st.button("🧩 Attribution Analysis for Latest Answer"):
+        if st.button("🧩 Evaluate Latest Answer"):
             st.session_state.show_attribution = True
 
 # Attribution view
@@ -152,6 +152,6 @@ if st.session_state.show_attribution:
                         st.markdown(full_text_highlighted, unsafe_allow_html=True)
                         st.markdown("---")
 
-            with st.expander("🔍 Trulens Evaluation:"):
-                print(st.session_state.record)
-                trulens_st.trulens_feedback(record=st.session_state.record)
+    with st.expander("🔍 Trulens Evaluation:"):
+        print(st.session_state.record)
+        trulens_st.trulens_feedback(record=st.session_state.record)
