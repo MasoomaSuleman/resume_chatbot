@@ -62,28 +62,12 @@ tru_rag = TruCustomApp(
     app_version='v1',
     feedbacks=feedbacks,
 )
-
-# def generate_gemini_response(query):
-#     context, docs = get_relevant_context(query)
-#     print(context)
-#     prompt_contents = {"query": query, "context": context}
-#     with open('utils/prompt.txt', 'r', encoding='utf-8') as file:
-#         prompt_txt = file.read()
-#         prompt = prompt_txt.format(**prompt_contents)
-#     print(f"prompt: {prompt}")
-#     response = gemini.generate_content(prompt)
-#     answer = response.text
-#     print(f"answer: {answer}")
-
-#     cleaned_answer = clean_llm_response(answer)
-
-#     return cleaned_answer, answer, docs
-
-
         
 def clean_llm_response(text):
 
     stripped_text = re.sub(r'\s*\[Chunk ID: [^\]]+\]', '', text)
+    formatted_text = re.sub(r'\s*\*', r'\n\n*', stripped_text)
+    print(f"formatted text: {formatted_text}")
 
-    return stripped_text
+    return formatted_text
 

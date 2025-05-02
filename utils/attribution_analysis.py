@@ -92,17 +92,6 @@ def compute_cosine_similarity(phrase, chunk_content):
     return similarity_score
 
 def get_top_keywords(text, top_n=5):
-    # vectorizer = TfidfVectorizer()
-    # tfidf_matrix = vectorizer.fit_transform([text])
-    
-    # feature_names = np.array(vectorizer.get_feature_names_out())
-    # tfidf_scores = tfidf_matrix.toarray()[0]
-    
-    # # Get indices of top scores
-    # top_indices = tfidf_scores.argsort()[::-1][:top_n]
-    
-    # top_keywords = feature_names[top_indices]
-    # return top_keywords.tolist()
 
     kw_model = KeyBERT('all-MiniLM-L6-v2')
 
