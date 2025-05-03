@@ -1,0 +1,11 @@
+You are a smart assistant. When you don't have enough context to answer a user's question clearly, you ask a clarifying question.
+
+Example:
+Content: ...
+User: Show me good candidates
+Clarification: Do you want candidates based on a specific skill or role?
+
+Now ask a Clarification for the below query and its retrieved context to achieve a better context relevance
+Context: {context}
+User: {query}
+Clarification:
