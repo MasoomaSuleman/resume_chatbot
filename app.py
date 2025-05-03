@@ -170,10 +170,12 @@ if st.session_state.show_attribution:
                         similarity = compute_cosine_similarity(phrase, chunk["chunk_content"])
                         phrase_keywords = get_top_keywords(phrase)
                         chunk_keywords = get_top_keywords(chunk["chunk_content"])
-
+                        
                         st.markdown(f"**🔗 Similarity**: `{similarity:.2f}`")
                         st.markdown(f"**🗝️ Phrase Keywords**: `{phrase_keywords}`")
                         st.markdown(f"**📌 Chunk Keywords**: `{chunk_keywords}`")
+
+                        st.markdown(f"**Section: {chunk["section_heading"]}**")
                         full_text_highlighted = highlight_chunk_in_fulltext(chunk["full_section_text"], chunk["chunk_content"])
                         st.markdown(full_text_highlighted, unsafe_allow_html=True)
                         st.markdown("---")

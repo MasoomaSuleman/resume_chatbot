@@ -37,7 +37,7 @@ def get_section_content(chunk_id, docs):
 
     full_section_text = " ".join(chunk['content'] for chunk in section_chunks_sorted)
 
-    return full_section_text, chunk_content
+    return full_section_text, chunk_content, section_heading
 
 
 def attribution_analysis(phrase_chunk_dict,docs):
@@ -46,12 +46,12 @@ def attribution_analysis(phrase_chunk_dict,docs):
         print(phrase)
         full_text = ""
         for chunk_id in chunk_ids:
-            full_section_text, chunk_content = get_section_content(chunk_id,docs)
+            full_section_text, chunk_content, section_heading = get_section_content(chunk_id,docs)
             if phrase not in attribution_analysis_dict.keys():
                 attribution_analysis_dict[phrase] = []
-                attribution_analysis_dict[phrase].append({"full_section_text": full_section_text, "chunk_content": chunk_content})
+                attribution_analysis_dict[phrase].append({"section_heading": section_heading, "full_section_text": full_section_text, "chunk_content": chunk_content})
             else:
-                attribution_analysis_dict[phrase].append({"full_section_text": full_section_text, "chunk_content": chunk_content})
+                attribution_analysis_dict[phrase].append({"section_heading": section_heading, "full_section_text": full_section_text, "chunk_content": chunk_content})
         
     return attribution_analysis_dict
 

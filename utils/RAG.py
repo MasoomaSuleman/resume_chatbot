@@ -66,8 +66,8 @@ tru_rag = TruCustomApp(
 def clean_llm_response(text):
 
     stripped_text = re.sub(r'\s*\[Chunk ID: [^\]]+\]', '', text)
-    formatted_text = re.sub(r'\s*\*', r'\n\n*', stripped_text)
-    print(f"formatted text: {formatted_text}")
+    cleaned_text =  stripped_text.replace("\n", "\n\n")
+    formatted_text = re.sub(r'\s*\*', r'\n\n*', cleaned_text)
 
     return formatted_text
 
