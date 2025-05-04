@@ -6,7 +6,7 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 from langchain_community.docstore.document import Document
 import google.generativeai as genai
-df = pd.read_csv("resume_dataset_with_names_cleaned.csv")
+df = pd.read_csv("data/resume_dataset_with_names_cleaned_reformat.csv")
 embedder = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 
 import spacy

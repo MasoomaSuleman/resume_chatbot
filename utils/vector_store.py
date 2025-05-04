@@ -4,7 +4,7 @@ from langchain_huggingface import HuggingFaceEmbeddings
 
 def load_vectorstore():
     embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-    vectorstore = Chroma(persist_directory="./vectorstore/chroma_resume_db", embedding_function=embeddings)
+    vectorstore = Chroma(persist_directory="./vectorstore/chroma_resume_db_v4", embedding_function=embeddings)
     return vectorstore
 
 def get_relevant_context(query, k=10):
