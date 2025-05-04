@@ -16,6 +16,7 @@ from utils.attribution_analysis import (
 )
 from utils.common_questions import common_questions
 from utils.RAG import rag, tru_rag
+from utils.vector_store import calculate_optimal_k
 
 # --- Setup and Configuration ---
 # Configure basic logging
@@ -172,10 +173,15 @@ if not st.session_state.show_attribution:
                 unsafe_allow_html=True,
             )
 
+        # Add the searching message here
+        with st.chat_message("assistant", avatar="🤖"):
+            k = calculate_optimal_k(user_input)  # Get the dynamic K value
+            st.markdown(f"*Searching across {k} relevant contexts...*")
+
         # Generate bot response
         with st.spinner("🤔 Thinking..."):
             with tru_rag as recording:  # Start TruLens monitoring
-                bot_response, raw_answer, docs_used = rag.query(user_input)
+                bot_response, raw_answer, docs_used = rag.query(user_input, k)
             record = recording.get()  # Get monitoring record
             st.session_state.record = record
 

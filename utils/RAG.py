@@ -79,13 +79,14 @@ class RAG_from_scratch:
         return cleaned_answer, answer
 
     @instrument
-    def query(self, query: str, k: int = 10):
+    def query(self, query: str, k: int = None):
         """
-        End-to-end RAG pipeline: retrieve context then generate completion.
+        End-to-end RAG pipeline: retrieve context with dynamic retrieval size
+        then generate completion.
 
         Args:
             query (str): The user's question/query
-            k (int): Number of relevant chunks to retrieve (default: 10)
+            k (int): Number of relevant chunks to retrieve (default: None)
 
         Returns:
             tuple: (cleaned_answer, raw_answer, docs) where:
@@ -94,7 +95,7 @@ class RAG_from_scratch:
                 - docs: source documents used for context
         """
         # Step 1: Retrieve relevant context
-        context, docs = self.retrieve(query, k)
+        context, docs = self.retrieve(query, k)  # Pass through the k parameter
 
         # Step 2: Generate completion using the context
         cleaned_answer, answer = self.generate_completion(query, context)

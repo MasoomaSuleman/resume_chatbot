@@ -1,5 +1,22 @@
+import re
+import subprocess
+import sys
+
+import spacy
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
+
+
+def setup_spacy():
+    try:
+        return spacy.load("en_core_web_sm")
+    except OSError:
+        print("Downloading language model...")
+        subprocess.run([sys.executable, "-m", "spacy", "download", "en_core_web_sm"])
+        return spacy.load("en_core_web_sm")
+
+
+nlp = setup_spacy()
 
 
 def load_vectorstore():
@@ -24,13 +41,14 @@ def load_vectorstore():
     return vectorstore
 
 
-def get_relevant_context(query, k=10):
+def get_relevant_context(query, k=None):
     """
-    Retrieves the most relevant resume chunks for a given query.
+    Retrieves the most relevant resume chunks for a given query
+    with dynamic k value based on query type
 
     Args:
         query (str): Search query (e.g., "Python developer with AWS experience")
-        k (int): Number of document chunks to retrieve (default: 10)
+        k (int): Number of document chunks to retrieve (default:  None)
 
     Returns:
         tuple: (retrieved_context, docs) where:
@@ -42,6 +60,11 @@ def get_relevant_context(query, k=10):
     - Applicant name for attribution
     - The actual content text
     """
+
+    # Determine optimal k based on query analysis
+    if k is None:
+        k = calculate_optimal_k(query)
+
     # Initialize retriever with specified number of results
     retriever = load_vectorstore().as_retriever(search_kwargs={"k": k})
 
@@ -62,3 +85,63 @@ def get_relevant_context(query, k=10):
         retrieved_context += doc_content
 
     return retrieved_context, docs
+
+
+def calculate_optimal_k(query):
+    """
+    Dynamically determines number of documents to retrieve based on query type
+
+    Returns:
+        int: Optimal k value for retrieval
+    """
+    # First analyze with NLP
+    doc = nlp(query.lower())
+
+    # 1. Questions about specific people (smallest k)
+    if any(ent.label_ == "PERSON" for ent in doc.ents):
+        return 3
+
+    # 2. Questions indicating need for broad context (largest k)
+    if any(
+        token.text in {"many", "several", "various", "all", "overall"} for token in doc
+    ):
+        return 15
+
+    # 3. Explicit patterns (medium k)
+    # Specific candidate queries
+    if (
+        "candidate named" in query
+        or "applicant called" in query
+        or re.search(r"\[id:.+\]", query)
+    ):
+        return 3
+
+    # Comparison queries
+    elif "compare" in query or "difference between" in query or "similarities" in query:
+        return 8
+
+    # General analysis queries (largest k)
+    elif (
+        "trends" in query
+        or "overview" in query
+        or "summary" in query
+        or "generally" in query
+        or "most common" in query
+    ):
+        return 15
+
+    # Skill-based queries
+    elif (
+        "who knows" in query
+        or "experience with" in query
+        or "skilled in" in query
+        or "proficient in" in query
+    ):
+        return 10
+
+    # List-type questions
+    elif "list" in query or "show me all" in query or "which candidates" in query:
+        return 12
+
+    # Default for other queries (increased from original)
+    return 8
