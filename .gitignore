@@ -37,5 +37,5 @@ Thumbs.db
 *.log
 
 # Ignore datasets (if you have any big files folder)
-data/
+data/deepseek/
 datasets/
