@@ -42,3 +42,18 @@ f_answer_relevance = (
 )
 
 feedbacks = [f_groundedness, f_answer_relevance, f_context_relevance]
+
+async def check_clarification_needed(record):
+        
+    for feedback, feedback_result in record.wait_for_feedback_results().items():
+        call_data = {
+            "feedback_definition": feedback,
+            "feedback_name": feedback.name,
+            "result": feedback_result.result,
+        }
+        print(call_data)
+        if feedback.name == 'Context Relevance' and feedback_result.result < 0.5:
+            return True
+        if feedback.name == "Answer Relevance" and feedback_result.result < 0.5:
+            return True
+    return False

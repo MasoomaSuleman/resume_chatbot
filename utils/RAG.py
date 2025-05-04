@@ -44,7 +44,7 @@ class RAG_from_scratch:
         return cleaned_answer, answer
     
     @instrument
-    def query(self, query: str, k: int = 10):
+    def query(self, query: str, k: int = 30):
         '''
         End-to-end RAG: retrieve context then generate a completion.
         '''
@@ -52,7 +52,7 @@ class RAG_from_scratch:
         
         cleaned_answer, answer = self.generate_completion(query, context)
 
-        return cleaned_answer, answer, docs
+        return cleaned_answer, answer, docs, context
         
 rag = RAG_from_scratch()
 
@@ -66,8 +66,21 @@ tru_rag = TruCustomApp(
 def clean_llm_response(text):
 
     stripped_text = re.sub(r'\s*\[Chunk ID: [^\]]+\]', '', text)
-    formatted_text = re.sub(r'\s*\*', r'\n\n*', stripped_text)
-    print(f"formatted text: {formatted_text}")
+    cleaned_text =  stripped_text.replace("\n", "\n\n")
+    formatted_text = re.sub(r'\s*\*', r'\n\n*', cleaned_text)
 
     return formatted_text
 
+def get_clarifying_question(query,context):
+    prompt_contents = {"query": query, "context": context}
+
+    with open('utils/clarification_prompt.txt', 'r', encoding='utf-8') as file:
+        prompt_txt = file.read()
+    prompt = prompt_txt.format(**prompt_contents)
+    print(f"prompt: {prompt}")
+    response = gemini.generate_content(prompt)
+    clarification_question = response.text
+
+    print(f"clarification_question: {clarification_question}")
+
+    return clarification_question

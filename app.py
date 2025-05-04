@@ -6,10 +6,11 @@ from utils.attribution_analysis import *
 from utils.common_questions import common_questions
 from utils.RAG import *
 import torch
-
+import asyncio
 import trulens.dashboard.streamlit as trulens_st
 from trulens.core import TruSession
 from utils.RAG import *
+from utils.trulens_custom import *
 
 # Setup
 logging.basicConfig(level=logging.INFO)
@@ -18,8 +19,8 @@ sys.modules['torch.classes'].__path__ = []
 
 session = TruSession()
 
-st.set_page_config(page_title="💼 Resume Chatbot", layout="wide")
-st.markdown("<h1 style='color:#4A90E2;'>💼 Resume Chatbot - #CIBC1 </h1>", unsafe_allow_html=True)
+st.set_page_config(page_title="💼 CIBC#1", layout="wide")
+st.markdown("<h1 style='color:#4A90E2;'>💼 ExplainIt HR</h1>", unsafe_allow_html=True)
 st.markdown("<hr style='border: 1px solid #e0e0e0;'>", unsafe_allow_html=True)
 
 # Highlight functions
@@ -58,6 +59,9 @@ if "show_attribution" not in st.session_state:
 
 if "latest_interaction" not in st.session_state:
     st.session_state.latest_interaction = {"question": "", "answer": "", "raw_answer": "", "docs_used": None}
+
+if "needs_clarification" not in st.session_state:
+    st.session_state.needs_clarification = {"is_needed": False, "for_query": ""}
 # Sidebar for FAQs
 with st.sidebar:
     st.markdown("### 💬 Try Asking:")
@@ -85,21 +89,43 @@ if not st.session_state.show_attribution:
             st.markdown(f"<div style='background-color:#f0f0f5; padding:10px; border-radius:10px'>{user_input}</div>", unsafe_allow_html=True)
 
         with st.spinner("🤔 Thinking..."):
+            if st.session_state.needs_clarification['is_needed']:
+                user_input = st.session_state.needs_clarification['for_query'] + " "+ user_input
             with tru_rag as recording:
-                bot_response, raw_answer, docs_used = rag.query(user_input)
+                bot_response, raw_answer, docs_used, retrieved_context = rag.query(user_input)
             record = recording.get()
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                needs_clarification = loop.run_until_complete(
+                    check_clarification_needed(record)
+                )
+            finally:
+                loop.close()
             st.session_state.record = record
 
-        with st.chat_message("assistant", avatar="🤖"):
-            st.markdown(f"<div style='background-color:#e8f4fd; padding:10px; border-radius:10px'>{bot_response}</div>", unsafe_allow_html=True)
+            if needs_clarification:
+                st.session_state.needs_clarification['for_query'] = user_input
+                st.session_state.needs_clarification['is_needed'] = True
+                clarification_question = get_clarifying_question(user_input,retrieved_context)
+                with st.chat_message("assistant", avatar="🤖"):
+                    st.markdown(f"<div style='background-color:#e8f4fd; padding:10px; border-radius:10px'>{clarification_question}</div>", unsafe_allow_html=True)
+                st.session_state.chat_history.append((user_input, clarification_question))
+            else:
+                st.session_state.needs_clarification['is_needed'] = False
+                st.session_state.needs_clarification['for_query'] = ""     
+                   
+        if not st.session_state.needs_clarification['is_needed']:
+            with st.chat_message("assistant", avatar="🤖"):
+                st.markdown(f"<div style='background-color:#e8f4fd; padding:10px; border-radius:10px'>{bot_response}</div>", unsafe_allow_html=True)
 
-        st.session_state.latest_interaction = {
-            "question": user_input,
-            "answer": bot_response,
-            "raw_answer": raw_answer,
-            "docs_used": docs_used,
-        }
-        st.session_state.chat_history.append((user_input, bot_response))
+            st.session_state.latest_interaction = {
+                "question": user_input,
+                "answer": bot_response,
+                "raw_answer": raw_answer,
+                "docs_used": docs_used,
+            }
+            st.session_state.chat_history.append((user_input, bot_response))
 
 # Button for attribution
 if st.session_state.chat_history:
@@ -144,10 +170,12 @@ if st.session_state.show_attribution:
                         similarity = compute_cosine_similarity(phrase, chunk["chunk_content"])
                         phrase_keywords = get_top_keywords(phrase)
                         chunk_keywords = get_top_keywords(chunk["chunk_content"])
-
+                        
                         st.markdown(f"**🔗 Similarity**: `{similarity:.2f}`")
                         st.markdown(f"**🗝️ Phrase Keywords**: `{phrase_keywords}`")
                         st.markdown(f"**📌 Chunk Keywords**: `{chunk_keywords}`")
+
+                        st.markdown(f"**Section: {chunk["section_heading"]}**")
                         full_text_highlighted = highlight_chunk_in_fulltext(chunk["full_section_text"], chunk["chunk_content"])
                         st.markdown(full_text_highlighted, unsafe_allow_html=True)
                         st.markdown("---")
