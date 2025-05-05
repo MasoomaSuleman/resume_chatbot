@@ -56,7 +56,7 @@ def get_section_content(chunk_id, docs):
     # Combine all chunks in section into single text
     full_section_text = " ".join(chunk["content"] for chunk in section_chunks_sorted)
 
-    return full_section_text.replace("\n", "\n\n"), chunk_content, section_heading
+    return full_section_text, chunk_content, section_heading
 
 
 def attribution_analysis(phrase_chunk_dict, docs):
