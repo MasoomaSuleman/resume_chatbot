@@ -7,7 +7,8 @@ from langchain_chroma import Chroma
 from langchain_community.docstore.document import Document
 import google.generativeai as genai
 from langchain_huggingface import HuggingFaceEmbeddings
-df = pd.read_csv("data/resume_dataset_with_names_cleaned_reformat.csv")
+
+df = pd.read_csv("data/resume_dataset_with_names_cleaned_plus_gender_reformat.csv")
 
 # Initialize HuggingFace embeddings model for text vectorization
 embedder = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
@@ -126,6 +127,7 @@ for index, row in df.iterrows():
     cv_applicant_name = row["Applicant_Name"]
     cv_text = row["Resume"]
     cv_id = row["ID"]
+    cv_applicant_gender = row["Gender"]
 
     # Analyze CV structure to identify sections
     sections = analyze_cv_structure(cv_text)
@@ -150,6 +152,7 @@ for index, row in df.iterrows():
                         "category": row["Category"],
                         "chunk_id": cleaned_chunk_id,  # Unique ID for tracking
                         "section_part_number": i + 1,  # Order within section
+                        "cv_applicant_gender": cv_applicant_gender,
                     },
                 )
                 all_documents.append(doc)
@@ -166,6 +169,7 @@ for index, row in df.iterrows():
                     "category": row["Category"],
                     "chunk_id": cleaned_chunk_id,
                     "section_part_number": 1,
+                    "cv_applicant_gender": cv_applicant_gender,
                 },
             )
             all_documents.append(doc)
@@ -174,5 +178,5 @@ for index, row in df.iterrows():
 vectorstore = Chroma.from_documents(
     documents=all_documents,
     embedding=embedder,
-    persist_directory="./chroma_resume_db_v4",  # Directory to store the vector database
+    persist_directory="./chroma_resume_db_v5",  # Directory to store the vector database
 )
