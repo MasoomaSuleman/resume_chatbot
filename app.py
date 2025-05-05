@@ -88,7 +88,7 @@ def highlight_chunk_in_fulltext(full_text, chunk_content):
     escaped_chunk = re.escape(chunk_content)
     highlighted_text = re.sub(
         escaped_chunk,
-        f"<span style='background-color: #ffff00; padding: 0.2em; border-radius: 5px;'>{chunk_content}</span>",
+        f"<div style='background-color: #ffff00; padding: 0.2em; border-radius: 5px;'>{chunk_content}</div>",
         full_text,
         count=1,
         flags=re.IGNORECASE,
@@ -281,13 +281,13 @@ if st.session_state.show_attribution:
                         st.markdown(f"**🗝️ Phrase Keywords**: `{phrase_keywords}`")
                         st.markdown(f"**📌 Chunk Keywords**: `{chunk_keywords}`")
 
-                        st.markdown(f"**Section: {chunk["section_heading"]}**")
+                        st.markdown(f"**Section: {chunk['section_heading']}**")
                         full_text_highlighted = highlight_chunk_in_fulltext(chunk["full_section_text"], chunk["chunk_content"])
                         # Display highlighted source text
                         full_text_highlighted = highlight_chunk_in_fulltext(
                             chunk["full_section_text"], chunk["chunk_content"]
                         )
-                        st.markdown(full_text_highlighted, unsafe_allow_html=True)
+                        st.markdown(full_text_highlighted.replace("\n","\n\n"), unsafe_allow_html=True)
                         st.markdown("---")
 
     # Display TruLens evaluation metrics
