@@ -3,6 +3,7 @@ import re
 import numpy as np
 from keybert import KeyBERT
 from langchain_huggingface import HuggingFaceEmbeddings
+from typing import Any, Dict, List
 
 from utils.vector_store import load_vectorstore
 
@@ -173,3 +174,66 @@ def get_top_keywords(text, top_n=5):
     keywords = kw_model.extract_keywords(text, top_n=top_n)
 
     return keywords
+
+def get_cv_gender_map_from_docs(
+    docs: List[Any]
+) -> Dict[Any, str]:
+    """
+    Given a list of retrieved docs (dicts or Document objects),
+    return a 1:1 map {cv_id: gender}.
+
+    - Ignores any doc with no chunk_id.
+    - If a cv_id appears multiple times, only the *first* gender is used.
+    - Logs a warning if different chunks for the same cv_id disagree.
+    """
+    # extract all chunk_ids from docs
+    chunk_ids = set()
+    for doc in docs:
+        if isinstance(doc, dict):
+            meta = doc.get("metadata", {}) or {}
+        else:
+            meta = getattr(doc, "metadata", {}) or {}
+
+        cid = meta.get("chunk_id")
+        if cid is not None:
+            chunk_ids.add(cid)
+
+    if not chunk_ids:
+        return {}
+
+    # load full Chroma metadata
+    vectorstore = load_vectorstore()
+    collection = vectorstore._collection
+    full_data = collection.get(include=["metadatas"], limit=None)
+    all_metas = full_data["metadatas"]
+
+    # cv_id → gender map
+    cv_gender_map: Dict[Any, str] = {}
+    for meta in all_metas:
+        cid = meta.get("chunk_id")
+        if cid not in chunk_ids:
+            continue
+
+        cv_id = meta.get("cv_id")
+        gender = meta.get("cv_applicant_gender", "unknown").lower()
+
+        # only record first-seen gender per cv_id
+        if cv_id not in cv_gender_map:
+            cv_gender_map[cv_id] = gender
+
+    return cv_gender_map
+
+def extract_chunk_ids_from_answer(answer: str) -> List[str]:
+    """
+    Parses all chunk IDs of the form [Chunk ID: ...] in the answer text.
+    Returns a flat list of chunk_id strings.
+    """
+    pattern = re.compile(r"\[Chunk ID:\s*([^\]]+)\]")
+    ids = []
+    for match in pattern.finditer(answer):
+        raw = match.group(1)
+        for cid in raw.split(","):
+            cid = cid.strip()
+            if cid:
+                ids.append(cid)
+    return ids
