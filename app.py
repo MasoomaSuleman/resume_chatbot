@@ -233,6 +233,12 @@ if st.session_state.chat_history:
 # --- Attribution Analysis View ---
 if st.session_state.show_attribution:
     st.markdown("---")
+
+    # Display TruLens evaluation metrics
+    with st.expander("🔍 Trulens Evaluation:"):
+        print(st.session_state.record)
+        trulens_st.trulens_feedback(record=st.session_state.record)
+
     col1, col2 = st.columns([1, 2])
 
     with col1:
@@ -290,7 +296,4 @@ if st.session_state.show_attribution:
                         st.markdown(full_text_highlighted.replace("\n","\n\n"), unsafe_allow_html=True)
                         st.markdown("---")
 
-    # Display TruLens evaluation metrics
-    with st.expander("🔍 Trulens Evaluation:"):
-        print(st.session_state.record)
-        trulens_st.trulens_feedback(record=st.session_state.record)
+    
