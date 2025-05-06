@@ -66,7 +66,7 @@ async def check_clarification_needed(record):
             "result": feedback_result.result,
         }
         print(call_data)
-        if feedback.name == 'Context Relevance' and feedback_result.result < 0.5:
+        if feedback.name == 'Context Relevance' and feedback_result.result < 0.3:
             return True
         if feedback.name == "Answer Relevance" and feedback_result.result < 0.5:
             return True
