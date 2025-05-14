@@ -32,7 +32,7 @@ def load_vectorstore():
     """
     # Initialize embeddings model for text vectorization
     embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-    vectorstore = Chroma(persist_directory="./vectorstore/chroma_resume_db_v5", embedding_function=embeddings)
+    vectorstore = Chroma(persist_directory="./vectorstore/chroma_resume_db_v6", embedding_function=embeddings)
     return vectorstore
 
 
